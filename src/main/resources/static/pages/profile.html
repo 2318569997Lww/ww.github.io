@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>个人中心 - 旧友社交</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- 样式代码保持不变 -->
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2>我的</h2>
+        <div></div>
+    </div>
+
+    <!-- 用户信息卡片 -->
+    <div class="profile-card" id="profileCard">
+        <div class="avatar">👤</div>
+        <div class="user-info">
+            <h3 id="nickname">加载中...</h3>
+            <p id="phone">---</p>
+        </div>
+        <div class="charm-badge">
+            💎 <span id="charmValue">0</span>
+        </div>
+    </div>
+
+    <!-- 菜单列表 -->
+    <div class="menu-list">
+        <div class="menu-item" onclick="goToMoments()">
+            <span>🌐</span>
+            <span>我的朋友圈</span>
+            <span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="goToCharm()">
+            <span>💎</span>
+            <span>魅力值商店</span>
+            <span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="goToFriends()">
+            <span>👥</span>
+            <span>好友管理</span>
+            <span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="showOrderHistory()">
+            <span>📋</span>
+            <span>充值记录</span>
+            <span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="showCharmHistory()">
+            <span>📊</span>
+            <span>魅力值流水</span>
+            <span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="logout()">
+            <span>🚪</span>
+            <span>退出登录</span>
+            <span class="arrow">›</span>
+        </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <div class="bottom-nav">
+        <div class="nav-item" onclick="goToHome()">
+            <span class="nav-icon">💬</span>
+            <span>消息</span>
+        </div>
+        <div class="nav-item" onclick="goToFriends()">
+            <span class="nav-icon">👥</span>
+            <span>好友</span>
+        </div>
+
+        <div class="nav-item active" onclick="goToProfile()">
+            <span class="nav-icon">👤</span>
+            <span>我的</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api';
+
+    function getToken() {
+        return localStorage.getItem('token') || '';
+    }
+
+    function getUserId() {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                return user.userId;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    function showToast(msg) {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);color:white;padding:8px16px;border-radius:20px;font-size:14px;z-index:1000';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    function goToPage(page) {
+        window.location.href = page;
+    }
+
+    function goBack() {
+        window.history.back();
+    }
+
+    function goToHome() {
+        goToPage('/pages/home.html');
+    }
+
+    function goToFriends() {
+        goToPage('/pages/friends.html');
+    }
+
+    function goToCharm() {
+        goToPage('/pages/charm.html');
+    }
+
+    function goToProfile() {
+        goToPage('/pages/profile.html');
+    }
+
+    // 跳转到朋友圈
+    function goToMoments() {
+        console.log('跳转到朋友圈');
+        window.location.href = '/pages/moments.html';
+    }
+
+    // 加载用户信息
+    async function loadUserProfile() {
+        const userId = getUserId();
+        if (!userId) return;
+
+        try {
+            const response = await fetch(`${API_BASE}/user/get?id=${userId}`, {
+                headers: { 'Authorization': 'Bearer ' + getToken() }
+            });
+            const result = await response.json();
+            if (result.code === 200 && result.data) {
+                const user = result.data;
+                document.getElementById('nickname').textContent = user.nickname || user.phone;
+                document.getElementById('phone').textContent = user.phone;
+                document.getElementById('charmValue').textContent = user.charmValue;
+            }
+        } catch(e) {
+            console.error(e);
+        }
+    }
+
+    // 显示充值记录
+    async function showOrderHistory() {
+        const userId = getUserId();
+        if (!userId) {
+            showToast('请先登录');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/order/my-orders?userId=${userId}`, {
+                headers: { 'Authorization': 'Bearer ' + getToken() }
+            });
+            const result = await response.json();
+
+            if (result.code === 200 && result.data && result.data.length > 0) {
+                let msg = '充值记录：\n';
+                result.data.forEach(order => {
+                    msg += `💰 ${order.charmAmount}魅力值 - ¥${order.payAmount} - ${order.status === 1 ? '成功' : '待支付'}\n`;
+                });
+                alert(msg);
+            } else {
+                alert('暂无充值记录');
+            }
+        } catch(e) {
+            showToast('加载失败');
+        }
+    }
+
+    // 显示魅力值流水
+    async function showCharmHistory() {
+        const userId = getUserId();
+        if (!userId) {
+            showToast('请先登录');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/charm/my-transactions?userId=${userId}`, {
+                headers: { 'Authorization': 'Bearer ' + getToken() }
+            });
+            const result = await response.json();
+
+            if (result.code === 200 && result.data && result.data.length > 0) {
+                let msg = '魅力值流水：\n';
+                result.data.forEach(t => {
+                    const typeText = t.type === 'recharge' ? '充值' : t.type === 'gift_out' ? '送出' : t.type === 'gift_in' ? '收到' : '其他';
+                    msg += `${typeText}: ${t.amount > 0 ? `+${t.amount}` : t.amount} (余额:${t.balanceAfter})\n`;
+                });
+                alert(msg);
+            } else {
+                alert('暂无魅力值流水');
+            }
+        } catch(e) {
+            showToast('加载失败');
+        }
+    }
+
+    // 退出登录
+    function logout() {
+        if (confirm('确定要退出登录吗？')) {
+            localStorage.clear();
+            showToast('已退出登录');
+            setTimeout(() => {
+                window.location.href = '/index.html';
+            }, 500);
+        }
+    }
+
+    // 页面加载
+    loadUserProfile();
+</script>
+</body>
+</html>

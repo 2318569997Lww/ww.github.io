@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>旧友社交 - 登录/注册</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 32px;
+            width: 100%;
+            max-width: 420px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #6c757d;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            background: none;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            background: white;
+        }
+
+        /* 内容区域 */
+        .content {
+            padding: 32px 24px;
+        }
+
+        .login-form, .register-form {
+            display: none;
+        }
+
+        .login-form.active, .register-form.active {
+            display: block;
+        }
+
+        /* 表单样式 */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            color: #495057;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #dee2e6;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .input-row .input-group {
+            flex: 1;
+        }
+
+        .code-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        .code-group input {
+            flex: 1;
+        }
+
+        .send-code-btn {
+            padding: 0 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 12px;
+            font-size: 13px;
+            color: #667eea;
+            cursor: pointer;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        .send-code-btn:disabled {
+            color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+
+        .tip {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #6c757d;
+        }
+
+        .tip a {
+            color: #667eea;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            z-index: 1000;
+            white-space: nowrap;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .logo-icon {
+            font-size: 56px;
+            margin-bottom: 8px;
+        }
+
+        .logo h1 {
+            font-size: 26px;
+            color: #333;
+        }
+
+        .logo p {
+            font-size: 13px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        hr {
+            margin: 20px 0;
+            border: none;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .demo-accounts {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 20px;
+        }
+
+        .demo-accounts p {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .demo-accounts div {
+            font-size: 12px;
+            color: #666;
+            padding: 4px 0;
+            text-align: center;
+        }
+
+        .input-hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('login')">登录</button>
+        <button class="tab" onclick="switchTab('register')">注册</button>
+    </div>
+
+    <div class="content">
+        <!-- 登录表单 -->
+        <div id="loginForm" class="login-form active">
+            <div class="logo">
+                <div class="logo-icon">👥</div>
+                <h1>旧友社交</h1>
+                <p>找回失散的老朋友</p>
+            </div>
+
+            <div class="input-group">
+                <label>账号 / 手机号 / 邮箱</label>
+                <input type="text" id="loginAccount" placeholder="请输入账号、手机号或邮箱">
+                <div class="input-hint">✨ 支持账号、手机号、邮箱任意一种方式登录</div>
+            </div>
+
+            <div class="input-group">
+                <label>密码</label>
+                <input type="password" id="loginPassword" placeholder="请输入密码" onkeypress="if(event.keyCode===13) login()">
+            </div>
+
+            <button class="submit-btn" onclick="login()">登录</button>
+
+            <div class="demo-accounts">
+                <p>📱 测试账号（密码统一为：123456）</p>
+                <div>账号登录：ab123456789</div>
+                <div>手机号登录：13800138001</div>
+                <div>邮箱登录：test@example.com</div>
+            </div>
+        </div>
+
+        <!-- 注册表单 -->
+        <div id="registerForm" class="register-form">
+            <div class="logo">
+                <div class="logo-icon">✨</div>
+                <h1>注册新账号</h1>
+                <p>系统将自动分配唯一账号</p>
+            </div>
+
+            <div class="input-group">
+                <label>手机号 <span style="color:#ef4444">*</span></label>
+                <input type="tel" id="regPhone" placeholder="请输入手机号">
+            </div>
+
+            <div class="code-group">
+                <input type="text" id="regCode" placeholder="验证码">
+                <button id="sendCodeBtn" class="send-code-btn" onclick="sendRegisterCode()">获取验证码</button>
+            </div>
+
+            <div class="input-group">
+                <label>邮箱（选填）</label>
+                <input type="email" id="regEmail" placeholder="请输入邮箱">
+            </div>
+
+            <div class="input-group">
+                <label>昵称（选填）</label>
+                <input type="text" id="regNickname" placeholder="请输入昵称">
+            </div>
+
+            <button class="submit-btn" onclick="register()">立即注册</button>
+
+            <div class="tip">
+                注册即表示同意《用户协议》和《隐私政策》
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api';
+    let countdown = 0;
+    let timer = null;
+
+    function showToast(msg) {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    async function request(method, url, data = null) {
+        try {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (data) options.body = JSON.stringify(data);
+            const response = await fetch(API_BASE + url, options);
+            const result = await response.json();
+            console.log('请求返回:', url, result);
+            return result;
+        } catch (error) {
+            console.error('请求错误:', error);
+            showToast('网络错误');
+            return null;
+        }
+    }
+
+    // 切换登录/注册标签
+    function switchTab(tab) {
+        const tabs = document.querySelectorAll('.tab');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+
+        tabs.forEach(t => t.classList.remove('active'));
+        if (tab === 'login') {
+            tabs[0].classList.add('active');
+            loginForm.classList.add('active');
+            registerForm.classList.remove('active');
+        } else {
+            tabs[1].classList.add('active');
+            registerForm.classList.add('active');
+            loginForm.classList.remove('active');
+        }
+    }
+
+    // 智能识别并登录
+    async function login() {
+        const input = document.getElementById('loginAccount').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        if (!input) {
+            showToast('请输入账号、手机号或邮箱');
+            return;
+        }
+        if (!password) {
+            showToast('请输入密码');
+            return;
+        }
+
+        // 判断输入类型
+        let loginType = '';
+        let loginData = {};
+
+        // 判断是否是手机号（11位数字，1开头）
+        if (/^1[3-9]\d{9}$/.test(input)) {
+            loginType = 'phone';
+            loginData = { phone: input, password: password };
+            console.log('手机号登录:', input);
+        }
+        // 判断是否是邮箱（包含@符号）
+        else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input)) {
+            loginType = 'email';
+            loginData = { email: input, password: password };
+            console.log('邮箱登录:', input);
+        }
+        // 其他情况按账号登录
+        else {
+            loginType = 'account';
+            loginData = { account: input, password: password };
+            console.log('账号登录:', input);
+        }
+
+        showToast('登录中...');
+
+        let result;
+        if (loginType === 'phone') {
+            result = await request('POST', '/auth/login-by-phone', loginData);
+        } else if (loginType === 'email') {
+            result = await request('POST', '/auth/login-by-email', loginData);
+        } else {
+            result = await request('POST', '/auth/login-by-account', loginData);
+        }
+
+        if (result && result.code === 200 && result.data) {
+            localStorage.setItem('token', result.data.token);
+            localStorage.setItem('user', JSON.stringify(result.data));
+            showToast('登录成功！欢迎回来');
+            setTimeout(() => {
+                window.location.href = '/pages/home.html';
+            }, 500);
+        } else {
+            showToast(result?.message || '登录失败，请检查账号和密码');
+        }
+    }
+
+    // 发送注册验证码
+    async function sendRegisterCode() {
+        const phone = document.getElementById('regPhone').value;
+        if (!phone || phone.length !== 11) {
+            showToast('请输入正确的手机号');
+            return;
+        }
+
+        if (countdown > 0) {
+            showToast(`请等待 ${countdown} 秒后再试`);
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/auth/send-register-code?phone=${phone}`, { method: 'POST' });
+            const result = await response.json();
+
+            if (result.code === 200) {
+                showToast('验证码已发送');
+                // 开发阶段自动填充测试验证码
+                document.getElementById('regCode').value = '123456';
+
+                // 开始倒计时
+                countdown = 60;
+                const btn = document.getElementById('sendCodeBtn');
+                btn.disabled = true;
+                timer = setInterval(() => {
+                    countdown--;
+                    btn.textContent = `${countdown}秒后重试`;
+                    if (countdown <= 0) {
+                        clearInterval(timer);
+                        btn.textContent = '获取验证码';
+                        btn.disabled = false;
+                    }
+                }, 1000);
+            } else {
+                showToast(result.message || '发送失败');
+            }
+        } catch(e) {
+            showToast('网络错误');
+        }
+    }
+
+    // 注册
+    async function register() {
+        const phone = document.getElementById('regPhone').value;
+        const code = document.getElementById('regCode').value;
+        const email = document.getElementById('regEmail').value;
+        const nickname = document.getElementById('regNickname').value;
+
+        if (!phone || phone.length !== 11) {
+            showToast('请输入正确的手机号');
+            return;
+        }
+        if (!code || code.length !== 6) {
+            showToast('请输入验证码');
+            return;
+        }
+
+        showToast('注册中...');
+
+        const result = await request('POST', '/auth/register', {
+            phone: phone,
+            code: code,
+            email: email,
+            nickname: nickname
+        });
+
+        if (result && result.code === 200 && result.data) {
+            showToast(`🎉 注册成功！您的账号是：${result.data.account}`);
+            localStorage.setItem('token', result.data.token);
+            localStorage.setItem('user', JSON.stringify(result.data));
+
+            setTimeout(() => {
+                window.location.href = '/pages/home.html';
+            }, 2000);
+        } else {
+            showToast(result?.message || '注册失败');
+        }
+    }
+
+    // 回车键登录
+    document.getElementById('loginPassword')?.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            login();
+        }
+    });
+
+    // 暴露全局函数
+    window.switchTab = switchTab;
+    window.login = login;
+    window.sendRegisterCode = sendRegisterCode;
+    window.register = register;
+</script>
+</body>
+</html>

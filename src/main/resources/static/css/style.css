@@ -1,0 +1,661 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #f5f5f5;
+    color: #333;
+}
+
+/* ========== 登录页样式 ========== */
+.login-body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+.login-container {
+    width: 90%;
+    max-width: 400px;
+    background: white;
+    border-radius: 24px;
+    padding: 40px 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.logo {
+    font-size: 64px;
+    margin-bottom: 16px;
+}
+
+.login-header h1 {
+    font-size: 28px;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.login-header p {
+    color: #999;
+    font-size: 14px;
+}
+
+.login-form .input-group {
+    margin-bottom: 16px;
+}
+
+.login-form input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 16px;
+    outline: none;
+    transition: border 0.3s;
+}
+
+.login-form input:focus {
+    border-color: #667eea;
+}
+
+.code-group {
+    display: flex;
+    gap: 12px;
+}
+
+.code-group input {
+    flex: 1;
+}
+
+.send-code-btn {
+    padding: 0 16px;
+    background: #f0f0f0;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    color: #667eea;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.send-code-btn:disabled {
+    color: #ccc;
+    cursor: not-allowed;
+}
+
+.login-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 24px;
+}
+
+.login-footer {
+    text-align: center;
+    margin-top: 32px;
+    font-size: 12px;
+    color: #999;
+}
+
+/* ========== 主应用样式 ========== */
+.app-container {
+    max-width: 500px;
+    margin: 0 auto;
+    background: #f5f5f5;
+    min-height: 100vh;
+    position: relative;
+    padding-bottom: 70px;
+}
+
+.header {
+    background: white;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #eaeaea;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header h2, .header h3 {
+    font-size: 18px;
+    color: #333;
+}
+
+.back-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #667eea;
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+/* 搜索栏 */
+.search-bar {
+    padding: 12px 16px;
+    background: white;
+}
+
+.search-bar input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #e0e0e0;
+    border-radius: 20px;
+    font-size: 14px;
+    background: #f5f5f5;
+}
+
+/* 好友列表 */
+.friend-list {
+    background: white;
+}
+
+.friend-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.friend-item:hover {
+    background: #fafafa;
+}
+
+.friend-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-right: 14px;
+}
+
+.friend-info {
+    flex: 1;
+}
+
+.friend-name {
+    font-size: 16px;
+    font-weight: 500;
+    color: #333;
+}
+
+.friend-phone {
+    font-size: 12px;
+    color: #999;
+    margin-top: 4px;
+}
+
+.friend-charm {
+    font-size: 14px;
+    color: #ff9800;
+}
+
+/* 聊天页面 */
+.chat-header {
+    background: white;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid #eaeaea;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.chat-header h3 {
+    flex: 1;
+    text-align: center;
+}
+
+.message-list {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    height: calc(100vh - 120px);
+}
+
+.message-item {
+    display: flex;
+    margin-bottom: 16px;
+}
+
+.message-item.own {
+    justify-content: flex-end;
+}
+
+.message-bubble {
+    max-width: 70%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 14px;
+    word-wrap: break-word;
+}
+
+.message-item.own .message-bubble {
+    background: #667eea;
+    color: white;
+    border-radius: 18px 4px 18px 18px;
+}
+
+.message-item.other .message-bubble {
+    background: white;
+    color: #333;
+    border-radius: 4px 18px 18px 18px;
+}
+
+.message-time {
+    font-size: 10px;
+    color: #999;
+    margin-top: 4px;
+    text-align: center;
+}
+
+.message-input-area {
+    background: white;
+    padding: 12px 16px;
+    display: flex;
+    gap: 12px;
+    border-top: 1px solid #eaeaea;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.message-input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #e0e0e0;
+    border-radius: 24px;
+    font-size: 14px;
+    outline: none;
+}
+
+.send-btn {
+    padding: 10px 20px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 24px;
+    cursor: pointer;
+}
+
+/* 个人中心 */
+.profile-card {
+    background: white;
+    padding: 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.profile-card .avatar {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+}
+
+.user-info {
+    flex: 1;
+}
+
+.user-info h3 {
+    font-size: 18px;
+    margin-bottom: 4px;
+}
+
+.user-info p {
+    font-size: 12px;
+    color: #999;
+}
+
+.charm-badge {
+    background: #fff3e0;
+    padding: 8px 16px;
+    border-radius: 20px;
+    color: #ff9800;
+    font-weight: bold;
+}
+
+.menu-list {
+    background: white;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    gap: 12px;
+}
+
+.menu-item span:first-child {
+    font-size: 20px;
+}
+
+.menu-item span:nth-child(2) {
+    flex: 1;
+    font-size: 15px;
+}
+
+.arrow {
+    color: #ccc;
+    font-size: 18px;
+}
+
+/* 魅力值商店 */
+.balance-card {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 24px 16px;
+    text-align: center;
+    margin: 16px;
+    border-radius: 16px;
+}
+
+.balance-amount {
+    font-size: 36px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: 500;
+    padding: 16px;
+    color: #666;
+}
+
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    padding: 0 16px;
+}
+
+.product-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.product-card:hover {
+    transform: scale(1.02);
+}
+
+.product-charm {
+    font-size: 24px;
+    font-weight: bold;
+    color: #ff9800;
+}
+
+.product-price {
+    font-size: 14px;
+    color: #999;
+    margin: 8px 0;
+}
+
+.product-btn {
+    background: #667eea;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.gift-section {
+    background: white;
+    margin: 16px;
+    padding: 16px;
+    border-radius: 16px;
+}
+
+.friend-select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+
+.gift-amounts {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.gift-amount {
+    padding: 8px 20px;
+    background: #f0f0f0;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+}
+
+.gift-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
+
+.send-gift-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* 底部导航 */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-width: 500px;
+    margin: 0 auto;
+    background: white;
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 16px;
+    border-top: 1px solid #eaeaea;
+    z-index: 100;
+}
+
+.nav-item {
+    text-align: center;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.nav-item.active {
+    opacity: 1;
+    color: #667eea;
+}
+
+.nav-icon {
+    font-size: 24px;
+    display: block;
+}
+
+.nav-item span:last-child {
+    font-size: 11px;
+}
+
+/* 模态框 */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    width: 80%;
+    max-width: 300px;
+}
+
+.modal-content h3 {
+    margin-bottom: 16px;
+}
+
+.modal-content input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.modal-buttons button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.modal-buttons button:first-child {
+    background: #f0f0f0;
+}
+
+.modal-buttons button:last-child {
+    background: #667eea;
+    color: white;
+}
+
+.loading {
+    text-align: center;
+    padding: 40px;
+    color: #999;
+}
+
+.empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: #999;
+}
+
+.toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    z-index: 200;
+    white-space: nowrap;
+}
+/* 红点样式 */
+.friend-avatar {
+    position: relative;
+}
+
+.red-dot {
+    position: absolute;
+    top: -5px;
+    right: -10px;
+    background: #ef4444;
+    color: white;
+    font-size: 10px;
+    font-weight: bold;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid white;
+}
+
+/* 底部导航栏红点 */
+.nav-item {
+    position: relative;
+}
+
+.nav-red-dot {
+    position: absolute;
+    top: -5px;
+    right: -8px;
+    background: #ef4444;
+    color: white;
+    font-size: 10px;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+}

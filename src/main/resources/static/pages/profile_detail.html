@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>用户主页 - 旧友社交</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .profile-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 40px 20px 30px;
+            text-align: center;
+            color: white;
+        }
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 0 auto 12px;
+            object-fit: cover;
+        }
+        .profile-name {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .profile-account {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: white;
+            padding: 16px;
+            margin: 16px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            padding: 0 16px;
+            margin-bottom: 16px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .action-btn.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .action-btn.secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            padding: 16px;
+            color: #333;
+        }
+        .moment-card {
+            background: white;
+            margin: 0 16px 12px;
+            padding: 15px;
+            border-radius: 12px;
+        }
+        .moment-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .moment-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-right: 12px;
+        }
+        .moment-user {
+            flex: 1;
+        }
+        .moment-username {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .moment-time {
+            font-size: 10px;
+            color: #999;
+        }
+        .moment-content {
+            font-size: 14px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+        .moment-actions {
+            display: flex;
+            gap: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+        .moment-action {
+            background: none;
+            border: none;
+            font-size: 13px;
+            color: #666;
+            cursor: pointer;
+        }
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2>用户主页</h2>
+        <div style="width: 40px;"></div>
+    </div>
+
+    <div id="profileContent">
+        <div class="loading">加载中...</div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api';
+    let targetUserId = null;
+
+    function getToken() {
+        return localStorage.getItem('token') || '';
+    }
+
+    function getCurrentUserId() {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                return user.userId;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    function showToast(msg) {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    async function request(method, url, data = null) {
+        try {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (getToken()) {
+                options.headers['Authorization'] = 'Bearer ' + getToken();
+            }
+            if (data) options.body = JSON.stringify(data);
+            const response = await fetch(API_BASE + url, options);
+            return await response.json();
+        } catch (error) {
+            console.error('请求错误:', error);
+            return null;
+        }
+    }
+
+    function goBack() {
+        window.history.back();
+    }
+
+    // 加载用户主页
+    async function loadUserProfile() {
+        targetUserId = localStorage.getItem('viewUserId');
+        if (!targetUserId) {
+            document.getElementById('profileContent').innerHTML = '<div class="empty">参数错误</div>';
+            return;
+        }
+
+        const currentUserId = getCurrentUserId();
+        const isSelf = targetUserId == currentUserId;
+
+        // 获取用户信息
+        const userResult = await request('GET', `/user/get?id=${targetUserId}`);
+        // 获取用户动态
+        const momentsResult = await request('GET', `/moment/user-moments?userId=${targetUserId}`);
+        // 检查是否已是好友
+        const friendsResult = await request('GET', `/friendship/list?userId=${currentUserId}`);
+        const isFriend = friendsResult?.data?.some(f => f.id == targetUserId) || false;
+
+        if (userResult && userResult.code === 200) {
+            const user = userResult.data;
+            const moments = momentsResult?.data || [];
+
+            let html = `
+                    <div class="profile-header">
+                        <div class="profile-avatar">👤</div>
+                        <div class="profile-name">${escapeHtml(user.nickname || user.account || user.phone)}</div>
+                        <div class="profile-account">账号：${user.account || '无'}</div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-value">${user.charmValue || 0}</div>
+                            <div class="stat-label">魅力值</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${moments.length}</div>
+                            <div class="stat-label">动态</div>
+                        </div>
+                    </div>
+                `;
+
+            // 操作按钮
+            if (!isSelf) {
+                html += `<div class="action-buttons">`;
+                if (isFriend) {
+                    html += `<button class="action-btn primary" onclick="sendGiftToUser()">🎁 送魅力值</button>`;
+                    html += `<button class="action-btn secondary" onclick="goToChat()">💬 发消息</button>`;
+                } else {
+                    html += `<button class="action-btn primary" onclick="addFriend()">➕ 添加好友</button>`;
+                }
+                html += `</div>`;
+            }
+
+            // 动态列表
+            html += `<div class="section-title">📝 最近动态</div>`;
+            if (moments.length === 0) {
+                html += `<div class="empty">暂无动态</div>`;
+            } else {
+                moments.slice(0, 10).forEach(m => {
+                    html += `
+                            <div class="moment-card">
+                                <div class="moment-header">
+                                    <div class="moment-avatar">👤</div>
+                                    <div class="moment-user">
+                                        <div class="moment-username">${escapeHtml(user.nickname || user.account)}</div>
+                                        <div class="moment-time">${formatTime(m.createdAt)}</div>
+                                    </div>
+                                </div>
+                                <div class="moment-content">${escapeHtml(m.content)}</div>
+                                <div class="moment-actions">
+                                    <button class="moment-action">❤️ ${m.likeCount || 0}</button>
+                                    <button class="moment-action">💬 ${m.commentCount || 0}</button>
+                                </div>
+                            </div>
+                        `;
+                });
+            }
+
+            document.getElementById('profileContent').innerHTML = html;
+        } else {
+            document.getElementById('profileContent').innerHTML = '<div class="empty">加载失败</div>';
+        }
+    }
+
+    // 添加好友
+    async function addFriend() {
+        const currentUserId = getCurrentUserId();
+        const result = await request('POST', `/friendship/add?userId=${currentUserId}&friendId=${targetUserId}`);
+        if (result && result.code === 200) {
+            showToast('好友申请已发送');
+            setTimeout(() => goBack(), 1000);
+        } else {
+            showToast(result?.message || '添加失败');
+        }
+    }
+
+    // 发消息
+    function goToChat() {
+        localStorage.setItem('chatFriendId', targetUserId);
+        localStorage.setItem('chatFriendName', document.querySelector('.profile-name')?.textContent || '好友');
+        window.location.href = '/pages/chat.html';
+    }
+
+    // 送魅力值
+    function sendGiftToUser() {
+        const amount = prompt('请输入要赠送的魅力值数量（每日额度10）', '1');
+        if (amount && !isNaN(amount) && amount > 0) {
+            sendGift(amount);
+        }
+    }
+
+    async function sendGift(amount) {
+        const currentUserId = getCurrentUserId();
+        const result = await request('POST', '/charm/gift', {
+            fromUserId: currentUserId,
+            toUserId: targetUserId,
+            charmAmount: parseInt(amount),
+            giftName: '礼物'
+        });
+        if (result && result.code === 200) {
+            showToast(`成功赠送 ${amount} 魅力值`);
+            loadUserProfile();
+        } else {
+            showToast(result?.message || '赠送失败');
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    function formatTime(timeStr) {
+        if (!timeStr) return '';
+        const date = new Date(timeStr);
+        const now = new Date();
+        const diff = now - date;
+        if (diff < 60000) return '刚刚';
+        if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+        if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+        return date.toLocaleDateString();
+    }
+
+    // 暴露全局函数
+    window.addFriend = addFriend;
+    window.goToChat = goToChat;
+    window.sendGiftToUser = sendGiftToUser;
+
+    loadUserProfile();
+</script>
+</body>
+</html>

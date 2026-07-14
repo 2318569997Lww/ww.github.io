@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>魅力值商店</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2>魅力值商店</h2>
+        <div></div>
+    </div>
+
+    <!-- 余额显示 -->
+    <div class="balance-card">
+        <div>我的魅力值</div>
+        <div class="balance-amount">💎 <span id="charmBalance">0</span></div>
+    </div>
+
+    <!-- 充值商品 -->
+    <div class="section-title">充值魅力值</div>
+    <div class="product-grid" id="productList">
+        <!-- 动态加载 -->
+    </div>
+
+    <!-- 送礼功能 -->
+    <div class="section-title">赠送好友</div>
+    <div class="gift-section">
+        <select id="friendSelect" class="friend-select">
+            <option value="">选择好友</option>
+        </select>
+        <div class="gift-amounts">
+            <button class="gift-amount" onclick="setGiftAmount(10)">10💎</button>
+            <button class="gift-amount" onclick="setGiftAmount(50)">50💎</button>
+            <button class="gift-amount" onclick="setGiftAmount(100)">100💎</button>
+            <button class="gift-amount" onclick="setGiftAmount(500)">500💎</button>
+        </div>
+        <input type="text" id="giftAmount" placeholder="自定义数量" class="gift-input">
+        <input type="text" id="giftName" placeholder="礼物名称" value="玫瑰花" class="gift-input">
+        <button class="send-gift-btn" onclick="sendGift()">💝 送出礼物</button>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item" onclick="goToHome()">
+            <span class="nav-icon">💬</span>
+            <span>消息</span>
+        </div>
+
+        <div class="nav-item" onclick="goToFriends()">
+            <span class="nav-icon">👥</span>
+            <span>好友</span>
+        </div>
+
+        <div class="nav-item" onclick="goToProfile()">
+            <span class="nav-icon">👤</span>
+            <span>我的</span>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>

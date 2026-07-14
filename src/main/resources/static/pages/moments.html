@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>朋友圈 - 旧友社交</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .moment-container {
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding-bottom: 70px;
+        }
+        .moment-item {
+            background: white;
+            margin-bottom: 10px;
+            padding: 15px;
+        }
+        .moment-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .moment-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-right: 12px;
+            cursor: pointer;
+        }
+        .moment-user-info {
+            flex: 1;
+        }
+        .moment-username {
+            font-weight: 600;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+        }
+        .moment-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 2px;
+        }
+        .moment-content {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+        .moment-images {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+        .moment-image {
+            width: calc(33.33% - 3px);
+            aspect-ratio: 1;
+            background: #f0f0f0;
+            border-radius: 8px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+        .moment-actions {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid #f0f0f0;
+            border-bottom: 1px solid #f0f0f0;
+            margin: 10px 0;
+        }
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: none;
+            border: none;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            padding: 6px 20px;
+            border-radius: 20px;
+        }
+        .action-btn.liked {
+            color: #ef4444;
+        }
+        .comments-section {
+            padding-top: 10px;
+        }
+        .comment-item {
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+        .comment-user {
+            font-weight: 600;
+            color: #667eea;
+            margin-right: 8px;
+        }
+        .comment-content {
+            color: #333;
+        }
+        .comment-input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            align-items: center;
+        }
+        .comment-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 13px;
+            outline: none;
+        }
+        .comment-submit {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .publish-btn {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+        .publish-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .publish-container {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            padding: 20px;
+        }
+        .publish-container h3 {
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .publish-content {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            resize: none;
+            font-family: inherit;
+        }
+        .publish-submit {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+        .empty-moments {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 16px;
+            border-top: 1px solid #eaeaea;
+        }
+        .nav-item {
+            text-align: center;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        .nav-item.active {
+            opacity: 1;
+            color: #667eea;
+        }
+        .nav-icon {
+            font-size: 22px;
+            display: block;
+        }
+        .nav-item span:last-child {
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+<div class="moment-container">
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2>朋友圈</h2>
+        <button class="icon-btn" onclick="showRecommendUsers()">🌟</button>
+    </div>
+
+    <div id="momentsList">
+        <div class="loading">加载中...</div>
+    </div>
+
+    <button class="publish-btn" onclick="showPublishModal()">+</button>
+
+    <div id="publishModal" class="publish-modal" style="display:none">
+        <div class="publish-container">
+            <h3>发布动态</h3>
+            <textarea id="publishContent" class="publish-content" placeholder="分享这一刻..."></textarea>
+            <button class="publish-submit" onclick="publishMoment()">发布</button>
+            <button style="width:100%;margin-top:8px;padding:8px;background:#f0f0f0;border:none;border-radius:8px;cursor:pointer" onclick="hidePublishModal()">取消</button>
+        </div>
+    </div>
+
+    <div id="recommendModal" class="publish-modal" style="display:none">
+        <div class="publish-container">
+            <h3>🌟 推荐用户</h3>
+            <div id="recommendList"></div>
+            <button style="width:100%;margin-top:16px;padding:8px;background:#f0f0f0;border:none;border-radius:8px;cursor:pointer" onclick="hideRecommendModal()">关闭</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item" onclick="goToHome()">
+            <span class="nav-icon">💬</span>
+            <span>消息</span>
+        </div>
+
+        <div class="nav-item" onclick="goToFriends()">
+            <span class="nav-icon">👥</span>
+            <span>好友</span>
+        </div>
+        <div class="nav-item" onclick="goToCharm()">
+            <span class="nav-icon">💎</span>
+            <span>魅力值</span>
+        </div>
+        <div class="nav-item" onclick="goToProfile()">
+            <span class="nav-icon">👤</span>
+            <span>我的</span>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const API_BASE = '/api';
+
+    function getUserId() {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                return user.userId;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    function showToast(msg) {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    async function request(method, url, data = null) {
+        try {
+            const token = localStorage.getItem('token');
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (token) options.headers['Authorization'] = 'Bearer ' + token;
+            if (data) options.body = JSON.stringify(data);
+            const response = await fetch(API_BASE + url, options);
+            return await response.json();
+        } catch (error) {
+            console.error('请求错误:', error);
+            return null;
+        }
+    }
+
+    function goToHome() { window.location.href = '/pages/home.html'; }
+    function goToMoments() { window.location.href = '/pages/moments.html'; }
+    function goToFriends() { window.location.href = '/pages/friends.html'; }
+    function goToCharm() { window.location.href = '/pages/charm.html'; }
+    function goToProfile() { window.location.href = '/pages/profile.html'; }
+    function goBack() { window.history.back(); }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    function formatTime(timeStr) {
+        if (!timeStr) return '';
+        const date = new Date(timeStr);
+        const now = new Date();
+        const diff = now - date;
+        if (diff < 60000) return '刚刚';
+        if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+        if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+        if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+        return date.toLocaleDateString();
+    }
+
+    async function loadMoments() {
+        const container = document.getElementById('momentsList');
+        if (!container) return;
+
+        const userId = getUserId();
+        if (!userId) {
+            container.innerHTML = '<div class="empty">请先登录</div>';
+            return;
+        }
+
+        const result = await request('GET', `/moment/feed?userId=${userId}&page=0&size=10`);
+
+        if (result && result.code === 200 && result.data) {
+            const moments = result.data;
+            if (moments.length === 0) {
+                container.innerHTML = '<div class="empty-moments">暂无动态，点击+发布第一条吧~</div>';
+                return;
+            }
+
+            let html = '';
+            moments.forEach(moment => {
+                const likedClass = moment.isLiked ? 'liked' : '';
+                const likeText = moment.isLiked ? '❤️ 已赞' : '👍 点赞';
+                html += `
+                    <div class="moment-item">
+                        <div class="moment-header">
+                            <div class="moment-avatar">👤</div>
+                            <div class="moment-user-info">
+                                <div class="moment-username">${escapeHtml(moment.userNickname)}</div>
+                                <div class="moment-time">${formatTime(moment.createdAt)}</div>
+                            </div>
+                        </div>
+                        <div class="moment-content">${escapeHtml(moment.content)}</div>
+                        <div class="moment-actions">
+                            <button class="action-btn ${likedClass}" onclick="toggleLike(${moment.id}, ${moment.isLiked})">${likeText}</button>
+                            <button class="action-btn" onclick="toggleComment(${moment.id})">💬 评论 (${moment.commentCount || 0})</button>
+                        </div>
+                        <div class="comment-input-area" id="comment-area-${moment.id}" style="display:none">
+                            <input type="text" id="comment-input-${moment.id}" class="comment-input" placeholder="写评论...">
+                            <button class="comment-submit" onclick="submitComment(${moment.id})">发送</button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<div class="empty-moments">加载失败</div>';
+        }
+    }
+
+    window.toggleLike = async function(momentId, isLiked) {
+        const userId = getUserId();
+        const url = isLiked ? `/moment/unlike?momentId=${momentId}&userId=${userId}` : `/moment/like?momentId=${momentId}&userId=${userId}`;
+        const result = await request('POST', url);
+        if (result && result.code === 200) loadMoments();
+        else showToast(result?.message || '操作失败');
+    };
+
+    window.toggleComment = function(momentId) {
+        const area = document.getElementById(`comment-area-${momentId}`);
+        if (area) area.style.display = area.style.display === 'none' ? 'flex' : 'none';
+    };
+
+    window.submitComment = async function(momentId) {
+        const userId = getUserId();
+        const input = document.getElementById(`comment-input-${momentId}`);
+        const content = input.value.trim();
+        if (!content) { showToast('请输入评论内容'); return; }
+        const result = await request('POST', `/moment/comment?momentId=${momentId}&userId=${userId}&content=${encodeURIComponent(content)}`);
+        if (result && result.code === 200) {
+            input.value = '';
+            document.getElementById(`comment-area-${momentId}`).style.display = 'none';
+            loadMoments();
+            showToast('评论成功');
+        }
+    };
+
+    window.showPublishModal = function() {
+        document.getElementById('publishModal').style.display = 'flex';
+    };
+
+    window.hidePublishModal = function() {
+        document.getElementById('publishModal').style.display = 'none';
+        document.getElementById('publishContent').value = '';
+    };
+
+    window.publishMoment = async function() {
+        const userId = getUserId();
+        const content = document.getElementById('publishContent').value;
+        if (!content) { showToast('请输入内容'); return; }
+        const result = await request('POST', '/moment/publish', { userId, content, images: '' });
+        if (result && result.code === 200) {
+            showToast('发布成功');
+            hidePublishModal();
+            loadMoments();
+        } else {
+            showToast(result?.message || '发布失败');
+        }
+    };
+
+    window.showRecommendUsers = async function() {
+        const userId = getUserId();
+        const userList = await request('GET', '/user/list');
+        const friendsList = await request('GET', `/friendship/list?userId=${userId}`);
+        if (userList && userList.code === 200 && friendsList && friendsList.code === 200) {
+            const friendIds = friendsList.data.map(f => f.id);
+            friendIds.push(parseInt(userId));
+            const recommendUsers = userList.data.filter(u => !friendIds.includes(u.id));
+            let html = '<div style="text-align:center"><h3>推荐用户</h3>';
+            if (recommendUsers.length === 0) html += '<p>暂无推荐</p>';
+            else recommendUsers.forEach(u => {
+                html += `<div style="padding:8px;border-bottom:1px solid #eee">${u.nickname || u.phone}<button onclick="addFriend(${u.id})" style="float:right;background:#667eea;color:white;border:none;padding:4px 12px;border-radius:12px">添加</button></div>`;
+            });
+            html += '<button onclick="hideRecommendModal()" style="margin-top:16px;padding:8px;width:100%">关闭</button></div>';
+            document.getElementById('recommendList').innerHTML = html;
+            document.getElementById('recommendModal').style.display = 'flex';
+        }
+    };
+
+    window.addFriend = async function(friendId) {
+        const userId = getUserId();
+        const result = await request('POST', `/friendship/add?userId=${userId}&friendId=${friendId}`);
+        if (result && result.code === 200) showToast('好友申请已发送');
+        else showToast(result?.message || '添加失败');
+    };
+
+    window.hideRecommendModal = function() {
+        document.getElementById('recommendModal').style.display = 'none';
+    };
+
+    // 查看用户资料（跳转到用户主页）
+    window.viewUserProfile = function(userId) {
+        localStorage.setItem('viewUserId', userId);
+        window.location.href = '/pages/profile_detail.html';
+    };
+
+    loadMoments();
+</script>
+</body>
+</html>

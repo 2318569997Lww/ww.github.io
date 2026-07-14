@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>旧友社交 - 消息</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .friend-avatar {
+            position: relative;
+            cursor: pointer;
+        }
+        .red-dot {
+            position: absolute;
+            top: -5px;
+            right: -10px;
+            background: #ef4444;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+            border: 2px solid white;
+        }
+        .nav-item {
+            position: relative;
+        }
+        .nav-red-dot {
+            position: absolute;
+            top: -5px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            font-size: 10px;
+            min-width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 3px;
+        }
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 16px;
+            border-top: 1px solid #eaeaea;
+            z-index: 100;
+        }
+        .nav-item {
+            text-align: center;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        .nav-item.active {
+            opacity: 1;
+            color: #667eea;
+        }
+        .nav-icon {
+            font-size: 22px;
+            display: block;
+        }
+        .nav-item span:last-child {
+            font-size: 11px;
+        }
+        .friend-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .friend-item:hover {
+            background: #fafafa;
+        }
+        .friend-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-right: 14px;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .friend-info {
+            flex: 1;
+        }
+        .friend-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+        .friend-phone {
+            font-size: 12px;
+            color: #999;
+            margin-top: 2px;
+        }
+        .friend-charm {
+            font-size: 14px;
+            color: #ff9800;
+        }
+        .header {
+            background: white;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eaeaea;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h2 {
+            font-size: 18px;
+            color: #333;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+        .search-bar {
+            padding: 12px 16px;
+            background: white;
+        }
+        .search-bar input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 14px;
+            background: #f5f5f5;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" style="max-width:500px;margin:0 auto;background:#f5f5f5;min-height:100vh;padding-bottom:70px;">
+    <div class="header">
+        <h2>消息</h2>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="goToFriends()">👥</button>
+            <button class="icon-btn" onclick="goToProfile()">👤</button>
+        </div>
+    </div>
+
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="搜索好友" onkeyup="searchFriends()">
+    </div>
+
+    <div class="friend-list" id="friendList">
+        <div class="loading">加载中...</div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="goToHome()">
+            <span class="nav-icon">💬</span>
+            <span>消息</span>
+            <span id="homeRedDot" class="nav-red-dot" style="display:none"></span>
+        </div>
+        <div class="nav-item" onclick="goToFriends()">
+            <span class="nav-icon">👥</span>
+            <span>好友</span>
+        </div>
+        <div class="nav-item" onclick="goToProfile()">
+            <span class="nav-icon">👤</span>
+            <span>我的</span>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    const API_BASE = '/api';
+
+    function getToken() {
+        return localStorage.getItem('token') || '';
+    }
+
+    function getUserId() {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                return user.userId;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    function showToast(msg) {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    async function request(method, url, data = null) {
+        try {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (getToken()) {
+                options.headers['Authorization'] = 'Bearer ' + getToken();
+            }
+            if (data) options.body = JSON.stringify(data);
+            const response = await fetch(API_BASE + url, options);
+            return await response.json();
+        } catch (error) {
+            console.error('请求错误:', error);
+            return null;
+        }
+    }
+
+    function goToPage(page) {
+        window.location.href = page;
+    }
+
+    function goToHome() {
+        goToPage('/pages/home.html');
+    }
+
+    function goToMoments() {
+        goToPage('/pages/moments.html');
+    }
+
+    function goToFriends() {
+        goToPage('/pages/friends.html');
+    }
+
+    function goToCharm() {
+        goToPage('/pages/charm.html');
+    }
+
+    function goToProfile() {
+        goToPage('/pages/profile.html');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // 查看用户主页
+    function viewUserProfile(userId) {
+        localStorage.setItem('viewUserId', userId);
+        window.location.href = '/pages/profile_detail.html';
+    }
+
+    // 加载好友列表（带未读消息红点）
+    async function loadFriendList() {
+        const container = document.getElementById('friendList');
+        if (!container) return;
+
+        const userId = getUserId();
+        if (!userId) {
+            container.innerHTML = '<div class="empty">请先登录</div>';
+            return;
+        }
+
+        const friendsResult = await request('GET', `/friendship/list?userId=${userId}`);
+        const unreadStats = await request('GET', `/message/unread-stats?userId=${userId}`);
+
+        const unreadMap = new Map();
+        if (unreadStats && unreadStats.code === 200 && unreadStats.data) {
+            unreadStats.data.forEach(stat => {
+                unreadMap.set(stat.fromUserId, stat.unreadCount);
+            });
+        }
+
+        if (friendsResult && friendsResult.code === 200 && friendsResult.data) {
+            const friends = friendsResult.data;
+            if (friends.length === 0) {
+                container.innerHTML = '<div class="empty">暂无好友，去添加吧~</div>';
+                return;
+            }
+
+            container.innerHTML = friends.map(friend => {
+                const unreadCount = unreadMap.get(friend.id) || 0;
+                const hasUnread = unreadCount > 0;
+                const redDotHtml = hasUnread ? `<span class="red-dot">${unreadCount > 99 ? '99+' : unreadCount}</span>` : '';
+
+                return `
+                        <div class="friend-item" onclick="openChat(${friend.id}, '${escapeHtml(friend.nickname || friend.phone)}')">
+                            <div class="friend-avatar" onclick="event.stopPropagation(); viewUserProfile(${friend.id})">
+                                👤
+                                ${redDotHtml}
+                            </div>
+                            <div class="friend-info">
+                                <div class="friend-name">${escapeHtml(friend.nickname || friend.phone)}</div>
+                                <div class="friend-phone">${friend.phone}</div>
+                            </div>
+                            <div class="friend-charm">💎 ${friend.charmValue || 0}</div>
+                        </div>
+                    `;
+            }).join('');
+        } else {
+            container.innerHTML = '<div class="empty">加载失败</div>';
+        }
+    }
+
+    // 获取全局未读消息总数并显示红点
+    async function updateGlobalUnread() {
+        const userId = getUserId();
+        if (!userId) return;
+
+        const result = await request('GET', `/message/total-unread?userId=${userId}`);
+        if (result && result.code === 200 && result.data) {
+            const totalUnread = result.data.totalUnread;
+            const redDot = document.getElementById('homeRedDot');
+            if (redDot) {
+                if (totalUnread > 0) {
+                    redDot.textContent = totalUnread > 99 ? '99+' : totalUnread;
+                    redDot.style.display = 'flex';
+                } else {
+                    redDot.style.display = 'none';
+                }
+            }
+        }
+    }
+
+    // 打开聊天
+    async function openChat(friendId, friendName) {
+        const userId = getUserId();
+        if (userId) {
+            await request('POST', `/message/mark-read?userId=${userId}&fromUserId=${friendId}`);
+            await updateGlobalUnread();
+            await loadFriendList();
+        }
+        localStorage.setItem('chatFriendId', friendId);
+        localStorage.setItem('chatFriendName', friendName);
+        goToPage('/pages/chat.html');
+    }
+
+    function searchFriends() {
+        const keyword = document.getElementById('searchInput')?.value.toLowerCase();
+        const items = document.querySelectorAll('.friend-item');
+        items.forEach(item => {
+            const name = item.querySelector('.friend-name')?.textContent.toLowerCase();
+            if (name && name.includes(keyword)) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    // 页面加载
+    loadFriendList();
+    updateGlobalUnread();
+
+    setInterval(() => {
+        updateGlobalUnread();
+        loadFriendList();
+    }, 5000);
+
+    // 暴露全局函数
+    window.goToHome = goToHome;
+    window.goToFriends = goToFriends;
+    window.goToProfile = goToProfile;
+    window.openChat = openChat;
+    window.searchFriends = searchFriends;
+    window.viewUserProfile = viewUserProfile;
+</script>
+</body>
+</html>

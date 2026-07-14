@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>好友管理 - 旧友社交</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .section-title {
+            font-size: 14px;
+            color: #999;
+            padding: 12px 16px 4px 16px;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-container {
+            background: white;
+            border-radius: 16px;
+            width: 80%;
+            max-width: 300px;
+            padding: 20px;
+        }
+        .modal-container h3 {
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .modal-container input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .modal-buttons button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .modal-buttons button:first-child {
+            background: #f0f0f0;
+        }
+        .modal-buttons button:last-child {
+            background: #667eea;
+            color: white;
+        }
+        .friend-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .accept-btn {
+            padding: 6px 16px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .reject-btn {
+            padding: 6px 16px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h2>好友管理</h2>
+        <button class="icon-btn" onclick="showAddFriend()">➕</button>
+    </div>
+
+    <!-- 好友列表 -->
+    <div class="friend-list" id="friendListPage">
+        <div class="loading">加载中...</div>
+    </div>
+
+    <!-- 添加好友弹窗 -->
+    <div id="addFriendModal" class="modal-overlay" style="display:none">
+        <div class="modal-container">
+            <h3>添加好友</h3>
+            <input type="tel" id="friendPhone" placeholder="输入手机号" maxlength="11">
+            <div class="modal-buttons">
+                <button onclick="hideAddFriend()">取消</button>
+                <button onclick="addFriend()">发送申请</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item" onclick="goToHome()">
+            <span class="nav-icon">💬</span>
+            <span>消息</span>
+        </div>
+
+        <div class="nav-item" onclick="goToFriends()">
+            <span class="nav-icon">👥</span>
+            <span>好友</span>
+        </div>
+
+        <div class="nav-item" onclick="goToProfile()">
+            <span class="nav-icon">👤</span>
+            <span>我的</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api';
+
+    function getToken() {
+        return localStorage.getItem('token') || '';
+    }
+
+    function getUserId() {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                return user.userId;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    function showToast(msg) {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);color:white;padding:8px 16px;border-radius:20px;font-size:14px;z-index:1000';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    async function request(method, url, data = null) {
+        try {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (getToken()) {
+                options.headers['Authorization'] = 'Bearer ' + getToken();
+            }
+            if (data) options.body = JSON.stringify(data);
+            const response = await fetch(API_BASE + url, options);
+            return await response.json();
+        } catch (error) {
+            console.error('请求错误:', error);
+            return null;
+        }
+    }
+
+    function goToPage(page) {
+        window.location.href = page;
+    }
+
+    function goBack() {
+        window.history.back();
+    }
+
+    function goToHome() {
+        goToPage('/pages/home.html');
+    }
+
+    function goToFriends() {
+        goToPage('/pages/friends.html');
+    }
+
+    function goToCharm() {
+        goToPage('/pages/charm.html');
+    }
+
+    function goToProfile() {
+        goToPage('/pages/profile.html');
+    }
+
+    function openChat(friendId, friendName) {
+        localStorage.setItem('chatFriendId', friendId);
+        localStorage.setItem('chatFriendName', friendName);
+        goToPage('/pages/chat.html');
+    }
+
+    // 加载好友列表
+    async function loadFriendListPage() {
+        const container = document.getElementById('friendListPage');
+        if (!container) return;
+
+        const userId = getUserId();
+        if (!userId) {
+            container.innerHTML = '<div class="empty">请先登录</div>';
+            return;
+        }
+
+        // 获取待确认的好友申请（别人发给我的）
+        const pendingResult = await request('GET', `/friendship/pending?userId=${userId}`);
+        console.log('待确认申请:', pendingResult);
+
+        // 获取已确认的好友列表
+        const friendsResult = await request('GET', `/friendship/list?userId=${userId}`);
+        console.log('好友列表:', friendsResult);
+
+        let html = '';
+
+        // 显示待确认的申请
+        if (pendingResult && pendingResult.code === 200 && pendingResult.data && pendingResult.data.length > 0) {
+            html += '<div class="section-title">📋 待确认申请</div>';
+            pendingResult.data.forEach(friend => {
+                html += `
+                        <div class="friend-item">
+                            <div class="friend-avatar">👤</div>
+                            <div class="friend-info">
+                                <div class="friend-name">${escapeHtml(friend.nickname || friend.phone)}</div>
+                                <div class="friend-phone">${friend.phone}</div>
+                            </div>
+                            <div class="friend-actions">
+                                <button class="accept-btn" onclick="acceptFriend(${friend.id})">同意</button>
+                                <button class="reject-btn" onclick="rejectFriend(${friend.id})">拒绝</button>
+                            </div>
+                        </div>
+                    `;
+            });
+        }
+
+        // 显示已确认的好友
+        if (friendsResult && friendsResult.code === 200 && friendsResult.data && friendsResult.data.length > 0) {
+            html += '<div class="section-title">👥 我的好友</div>';
+            friendsResult.data.forEach(friend => {
+                html += `
+                        <div class="friend-item" onclick="openChat(${friend.id}, '${escapeHtml(friend.nickname || friend.phone)}')">
+                            <div class="friend-avatar">👤</div>
+                            <div class="friend-info">
+                                <div class="friend-name">${escapeHtml(friend.nickname || friend.phone)}</div>
+                                <div class="friend-phone">${friend.phone}</div>
+                            </div>
+                            <div class="friend-charm">💎 ${friend.charmValue || 0}</div>
+                        </div>
+                    `;
+            });
+        }
+
+        if (html === '') {
+            html = '<div class="empty">暂无好友，点击➕添加好友</div>';
+        }
+
+        container.innerHTML = html;
+    }
+
+    // 同意好友申请
+    async function acceptFriend(friendId) {
+        const userId = getUserId();
+        const result = await request('POST', `/friendship/accept?userId=${userId}&friendId=${friendId}`);
+        if (result && result.code === 200) {
+            showToast('已添加为好友');
+            loadFriendListPage();
+        } else {
+            showToast(result?.message || '操作失败');
+        }
+    }
+
+    // 拒绝好友申请
+    async function rejectFriend(friendId) {
+        const userId = getUserId();
+        const result = await request('POST', `/friendship/reject?userId=${userId}&friendId=${friendId}`);
+        if (result && result.code === 200) {
+            showToast('已拒绝');
+            loadFriendListPage();
+        } else {
+            showToast(result?.message || '操作失败');
+        }
+    }
+
+    // 显示添加好友弹窗
+    function showAddFriend() {
+        const modal = document.getElementById('addFriendModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    // 隐藏添加好友弹窗
+    function hideAddFriend() {
+        const modal = document.getElementById('addFriendModal');
+        if (modal) modal.style.display = 'none';
+        const input = document.getElementById('friendPhone');
+        if (input) input.value = '';
+    }
+
+    // 添加好友
+    async function addFriend() {
+        const phone = document.getElementById('friendPhone')?.value;
+        if (!phone || phone.length !== 11) {
+            showToast('请输入正确的手机号');
+            return;
+        }
+
+        const userId = getUserId();
+        if (!userId) return;
+
+        // 先根据手机号查找用户
+        const userList = await request('GET', '/user/list');
+        if (userList && userList.code === 200 && userList.data) {
+            const friend = userList.data.find(u => u.phone === phone);
+            if (!friend) {
+                showToast('用户不存在');
+                return;
+            }
+
+            if (friend.id == userId) {
+                showToast('不能添加自己为好友');
+                return;
+            }
+
+            // 发送好友请求
+            const result = await request('POST', `/friendship/add?userId=${userId}&friendId=${friend.id}`);
+            if (result && result.code === 200) {
+                showToast('好友申请已发送');
+                hideAddFriend();
+                loadFriendListPage();
+            } else {
+                showToast(result?.message || '添加失败');
+            }
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // 页面加载
+    loadFriendListPage();
+</script>
+</body>
+</html>

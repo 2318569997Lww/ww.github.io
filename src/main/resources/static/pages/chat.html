@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>聊天 - 旧友社交</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .chat-header {
+            background: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid #eaeaea;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .chat-header h3 {
+            flex: 1;
+            text-align: center;
+            margin: 0;
+        }
+        .message-list {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            height: calc(100vh - 120px);
+            background: #f5f5f5;
+        }
+        .message-item {
+            display: flex;
+            margin-bottom: 16px;
+        }
+        .message-item.own {
+            justify-content: flex-end;
+        }
+        .message-bubble {
+            max-width: 70%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+        .message-item.own .message-bubble {
+            background: #667eea;
+            color: white;
+            border-radius: 18px 4px 18px 18px;
+        }
+        .message-item.other .message-bubble {
+            background: white;
+            color: #333;
+            border-radius: 4px 18px 18px 18px;
+        }
+        .message-input-area {
+            background: white;
+            padding: 12px 16px;
+            display: flex;
+            gap: 12px;
+            border-top: 1px solid #eaeaea;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .message-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #e0e0e0;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+        }
+        .send-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+        }
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="chat-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <div class="friend-avatar" onclick="viewUserProfile()" style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center; cursor: pointer;">👤</div>
+        <h3 id="chatFriendName" style="flex:1; text-align:center; cursor: pointer;" onclick="viewUserProfile()">加载中...</h3>
+        <div style="width: 48px;"></div>
+    </div>
+
+    <div class="message-list" id="messageList">
+        <div class="loading">加载中...</div>
+    </div>
+
+    <div class="message-input-area">
+        <input type="text" id="messageInput" placeholder="输入消息..." class="message-input">
+        <button class="send-btn" onclick="sendMessage()">发送</button>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api';
+
+    function getToken() {
+        return localStorage.getItem('token') || '';
+    }
+
+    function getUserId() {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                return user.userId;
+            } catch(e) {}
+        }
+        return null;
+    }
+
+    function showToast(msg) {
+        let toast = document.querySelector('.toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'toast';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+
+    async function request(method, url, data = null) {
+        try {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (getToken()) {
+                options.headers['Authorization'] = 'Bearer ' + getToken();
+            }
+            if (data) options.body = JSON.stringify(data);
+            const response = await fetch(API_BASE + url, options);
+            return await response.json();
+        } catch (error) {
+            console.error('请求错误:', error);
+            return null;
+        }
+    }
+
+    function goBack() {
+        window.history.back();
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // 加载聊天记录
+    async function loadMessages() {
+        const container = document.getElementById('messageList');
+        if (!container) return;
+
+        const friendId = localStorage.getItem('chatFriendId');
+        const friendName = localStorage.getItem('chatFriendName');
+        const userId = getUserId();
+
+        if (friendName) {
+            document.getElementById('chatFriendName').textContent = friendName;
+        }
+
+        if (!userId || !friendId) {
+            container.innerHTML = '<div class="empty">无法加载聊天记录</div>';
+            return;
+        }
+
+        const result = await request('GET', `/message/list?userId1=${userId}&userId2=${friendId}`);
+        if (result && result.code === 200 && result.data) {
+            const messages = result.data;
+            if (messages.length === 0) {
+                container.innerHTML = '<div class="empty">暂无消息，发送一条吧~</div>';
+                return;
+            }
+            container.innerHTML = messages.map(msg => {
+                const isOwn = msg.fromUserId == userId;
+                return `
+                        <div class="message-item ${isOwn ? 'own' : 'other'}">
+                            <div class="message-bubble">${escapeHtml(msg.content)}</div>
+                        </div>
+                    `;
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+    }
+
+    // 发送消息
+    async function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const content = input.value.trim();
+        if (!content) {
+            showToast('请输入消息');
+            return;
+        }
+
+        const toUserId = localStorage.getItem('chatFriendId');
+        const fromUserId = getUserId();
+
+        if (!fromUserId || !toUserId) {
+            showToast('发送失败');
+            return;
+        }
+
+        const result = await request('POST', '/message/send', {
+            fromUserId: parseInt(fromUserId),
+            toUserId: parseInt(toUserId),
+            content: content,
+            messageType: 1
+        });
+
+        if (result && result.code === 200) {
+            input.value = '';
+            loadMessages();
+        } else {
+            showToast(result?.message || '发送失败');
+        }
+    }
+
+    // 标记消息为已读
+    async function markAsRead() {
+        const userId = getUserId();
+        const friendId = localStorage.getItem('chatFriendId');
+        if (userId && friendId) {
+            await request('POST', `/message/mark-read?userId=${userId}&fromUserId=${friendId}`);
+        }
+    }
+
+    // 查看用户主页
+    function viewUserProfile() {
+        const friendId = localStorage.getItem('chatFriendId');
+        if (friendId) {
+            localStorage.setItem('viewUserId', friendId);
+            window.location.href = '/pages/profile_detail.html';
+        }
+    }
+
+    // 页面加载
+    markAsRead();
+    loadMessages();
+
+    // 每3秒刷新消息
+    setInterval(() => {
+        loadMessages();
+    }, 3000);
+
+    // 暴露全局函数
+    window.sendMessage = sendMessage;
+</script>
+</body>
+</html>
